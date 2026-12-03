@@ -82,8 +82,9 @@ Aktualisierungen.
 1. Öffne HACS in Home Assistant.
 2. Öffne oben rechts das Menü mit den drei Punkten und wähle
    **Benutzerdefinierte Repositories**.
-3. Trage `https://github.com/dbt1/neutrino-homeassistant-integration` als
-   Repository ein, wähle als Typ **Integration** und dann **Hinzufügen**.
+3. Trage
+   `https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration`
+   als Repository ein, wähle als Typ **Integration** und dann **Hinzufügen**.
 4. Suche in HACS nach **Neutrino**, öffne den Eintrag und wähle
    **Herunterladen**.
 5. Starte Home Assistant neu.
@@ -91,7 +92,7 @@ Aktualisierungen.
 ### Von Hand
 
 1. Lade dieses Repository herunter:
-   [ZIP-Archiv](https://github.com/dbt1/neutrino-homeassistant-integration/archive/refs/heads/master.zip).
+   [ZIP-Archiv](https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration/archive/refs/heads/master.zip).
 2. Kopiere den Ordner `custom_components/neutrino` aus dem Archiv in den
    Ordner `custom_components` deiner Home-Assistant-Konfiguration (der Ordner,
    in dem `configuration.yaml` liegt). Lege `custom_components` an, falls es
@@ -106,7 +107,7 @@ und ersetzen eine ältere Kopie. Führe sie in dem Ordner aus, in dem
 
 ```sh
 mkdir -p custom_components
-wget -O neutrino.tar.gz https://github.com/dbt1/neutrino-homeassistant-integration/archive/refs/heads/master.tar.gz
+wget -O neutrino.tar.gz https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration/archive/refs/heads/master.tar.gz
 tar -xzf neutrino.tar.gz --strip-components=2 -C custom_components \
     neutrino-homeassistant-integration-master/custom_components/neutrino
 rm neutrino.tar.gz
@@ -478,7 +479,7 @@ Anmeldung“)**
 
 Für alles andere: Lade die Diagnose der Box herunter (Geräteseite → Menü →
 **Diagnosedaten herunterladen**) und eröffne ein
-[Issue](https://github.com/dbt1/neutrino-homeassistant-integration/issues).
+[Issue](https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration/issues).
 Adresse, Anmeldung und Hardware-Adresse werden aus dieser Datei entfernt.
 
 ## Wie es arbeitet und was es nicht kann
@@ -542,7 +543,7 @@ Testsuite gegen Home Assistant 2026.2 und den neuesten Stand, bei jeder
 Du brauchst Python 3.13 oder neuer.
 
 ```sh
-git clone https://github.com/dbt1/neutrino-homeassistant-integration.git
+git clone https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration.git
 cd neutrino-homeassistant-integration
 python3 -m venv .venv
 .venv/bin/pip install -r requirements_test.txt

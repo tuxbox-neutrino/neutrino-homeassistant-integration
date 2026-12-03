@@ -80,15 +80,16 @@ updates.
 1. Open HACS in Home Assistant.
 2. Open the menu with the three dots at the top right and choose
    **Custom repositories**.
-3. Enter `https://github.com/dbt1/neutrino-homeassistant-integration` as
-   repository, choose **Integration** as type and select **Add**.
+3. Enter
+   `https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration`
+   as repository, choose **Integration** as type and select **Add**.
 4. Search for **Neutrino** in HACS, open it and select **Download**.
 5. Restart Home Assistant.
 
 ### By hand
 
 1. Download this repository:
-   [ZIP archive](https://github.com/dbt1/neutrino-homeassistant-integration/archive/refs/heads/master.zip).
+   [ZIP archive](https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration/archive/refs/heads/master.zip).
 2. Copy the folder `custom_components/neutrino` from the archive into the
    folder `custom_components` of your Home Assistant configuration (the folder
    that holds `configuration.yaml`). Create `custom_components` if it does not
@@ -101,7 +102,7 @@ older copy. Run them in the folder that holds `configuration.yaml`:
 
 ```sh
 mkdir -p custom_components
-wget -O neutrino.tar.gz https://github.com/dbt1/neutrino-homeassistant-integration/archive/refs/heads/master.tar.gz
+wget -O neutrino.tar.gz https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration/archive/refs/heads/master.tar.gz
 tar -xzf neutrino.tar.gz --strip-components=2 -C custom_components \
     neutrino-homeassistant-integration-master/custom_components/neutrino
 rm neutrino.tar.gz
@@ -458,7 +459,7 @@ tap_action:
 
 For anything else, download the diagnostics of the box (device page → menu →
 **Download diagnostics**) and open an
-[issue](https://github.com/dbt1/neutrino-homeassistant-integration/issues).
+[issue](https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration/issues).
 Address, login and hardware address are removed from that file.
 
 ## How it works and what it cannot do
@@ -518,7 +519,7 @@ English and in German. On GitHub the test suite runs against Home Assistant
 You need Python 3.13 or newer.
 
 ```sh
-git clone https://github.com/dbt1/neutrino-homeassistant-integration.git
+git clone https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration.git
 cd neutrino-homeassistant-integration
 python3 -m venv .venv
 .venv/bin/pip install -r requirements_test.txt
