@@ -3,6 +3,8 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 testpaths = ["tests"]
+# No test takes long; one that waits for a box forever shall fail instead.
+timeout = 30
 
 [tool.ruff]
 line-length = 88
