@@ -72,10 +72,32 @@ login when the box wants one.
 
 ## Install
 
-### With HACS (recommended)
+### With the Marketplace (Home Assistant 2026.11 or newer, recommended)
+
+Since 2026.11, Home Assistant comes with its community store built in, the
+Marketplace. It installs the integration and tells you about updates.
+
+1. Open **Settings → Marketplace**.
+2. Select **Add from link** at the top right.
+3. Enter
+   `https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration`
+   as **GitHub link** and select **Add**. For this, the Marketplace needs a
+   connection to GitHub. If it has none yet, it walks you through signing in:
+   open the link it shows, enter the code there and approve. The connection
+   reads public information only.
+4. Open **Neutrino** in the list, select **Install** and confirm with
+   **Install**.
+
+Home Assistant loads the integration without a restart and opens the dialog
+for your first box right away: continue with step 3 of
+[Add a box](#add-a-box). After an update of the integration, restart Home
+Assistant; a repair reminds you.
+
+### With HACS (Home Assistant 2026.2 to 2026.10)
 
 [HACS](https://www.hacs.xyz/) installs the integration and tells you about
-updates.
+updates. Once you update Home Assistant to 2026.11 or newer, the Marketplace
+takes the integration over from HACS, updates included.
 
 1. Open HACS in Home Assistant.
 2. Open the menu with the three dots at the top right and choose
@@ -515,6 +537,10 @@ two emulated boxes, one of each kind. The dialogs for adding a box, including
 the sign-in, and for a new address were walked through in the browser in
 English and in German. On GitHub the test suite runs against Home Assistant
 2026.2 and the newest release, with every change and once a month.
+
+Installing through the Marketplace was tried on Home Assistant 2026.11: added
+by link, installed and loaded without a restart, then three real boxes set up
+there – two over `/control/`, one over `/api/v1` with its login.
 
 ## Development
 

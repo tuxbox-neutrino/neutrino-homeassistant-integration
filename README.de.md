@@ -74,10 +74,32 @@ Anmeldung, wenn die Box eine verlangt.
 
 ## Installieren
 
-### Mit HACS (empfohlen)
+### Mit dem Marketplace (Home Assistant 2026.11 oder neuer, empfohlen)
+
+Seit 2026.11 bringt Home Assistant seinen Community-Store fest eingebaut mit,
+den Marketplace. Er installiert die Integration und meldet Aktualisierungen.
+
+1. Öffne **Einstellungen → Marketplace**.
+2. Wähle oben rechts **Über Link hinzufügen**.
+3. Trage
+   `https://github.com/tuxbox-neutrino/neutrino-homeassistant-integration`
+   als Link ein und füge das Repository hinzu. Dafür braucht der Marketplace
+   eine Verbindung zu GitHub. Hat er noch keine, führt er dich durch die
+   Anmeldung: Öffne den angezeigten Link, gib dort den Code ein und bestätige.
+   Die Verbindung liest nur öffentliche Daten.
+4. Öffne **Neutrino** in der Liste, wähle **Installieren** und bestätige mit
+   **Installieren**.
+
+Home Assistant lädt die Integration ohne Neustart und öffnet gleich den Dialog
+für deine erste Box: weiter mit Schritt 3 unter
+[Eine Box hinzufügen](#eine-box-hinzufügen). Nach einem Update der Integration
+starte Home Assistant neu; eine Reparaturmeldung erinnert dich daran.
+
+### Mit HACS (Home Assistant 2026.2 bis 2026.10)
 
 [HACS](https://www.hacs.xyz/) installiert die Integration und meldet
-Aktualisierungen.
+Aktualisierungen. Aktualisierst du Home Assistant auf 2026.11 oder neuer,
+übernimmt der Marketplace die Integration samt Updates von HACS.
 
 1. Öffne HACS in Home Assistant.
 2. Öffne oben rechts das Menü mit den drei Punkten und wähle
@@ -540,6 +562,11 @@ Hinzufügen einer Box samt Anmeldung und für eine neue Adresse wurden im
 Browser auf Englisch und auf Deutsch durchgegangen. Auf GitHub läuft die
 Testsuite gegen Home Assistant 2026.2 und den neuesten Stand, bei jeder
 Änderung und einmal im Monat.
+
+Die Installation über den Marketplace wurde mit Home Assistant 2026.11
+ausprobiert: über den Link hinzugefügt, installiert und ohne Neustart geladen,
+danach drei echte Boxen eingerichtet – zwei über `/control/`, eine über
+`/api/v1` mit ihrer Anmeldung.
 
 ## Entwicklung
 
