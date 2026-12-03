@@ -1,6 +1,7 @@
 {
   "domain": "neutrino",
   "name": "Neutrino",
+  "categories": ["media_entertainment.tv_streaming"],
   "codeowners": ["@dbt1"],
   "config_flow": true,
   "documentation": "https://github.com/dbt1/neutrino-homeassistant-integration",
