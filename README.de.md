@@ -581,3 +581,6 @@ Fehlerberichte und Pull Requests sind willkommen.
 ## Lizenz
 
 [MIT](LICENSE)
+
+Das Icon ist das Logo des Projekts
+[Tuxbox-Neutrino](https://github.com/tuxbox-neutrino).

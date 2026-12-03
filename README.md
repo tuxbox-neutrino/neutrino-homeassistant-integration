@@ -556,3 +556,6 @@ Bug reports and pull requests are welcome.
 ## License
 
 [MIT](LICENSE)
+
+The icon is the logo of the
+[Tuxbox-Neutrino](https://github.com/tuxbox-neutrino) project.
