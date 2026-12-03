@@ -308,7 +308,9 @@ class NeutrinoCoordinator(DataUpdateCoordinator[NeutrinoData]):
             entry, data={**entry.data, **current}
         )
         registry = dr.async_get(self.hass)
-        if device := registry.async_get_device(identifiers={(DOMAIN, self.unique_id)}):
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+            if (DOMAIN, self.unique_id) not in device.identifiers:
+                continue
             registry.async_update_device(
                 device.id,
                 manufacturer=current[CONF_VENDOR],
