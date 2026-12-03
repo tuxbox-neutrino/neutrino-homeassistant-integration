@@ -26,6 +26,8 @@ async def async_get_config_entry_diagnostics(
             "options": dict(entry.options),
         },
         "available": coordinator.last_update_success,
+        "interface": coordinator.client.api,
+        "listening": coordinator.listening,
         "state": asdict(data.state) if data is not None else None,
         "source_list": list(coordinator.channels),
     }

@@ -54,6 +54,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: NeutrinoConfigEntry) -> 
     await coordinator.async_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    coordinator.async_start_listening()
     return True
 
 

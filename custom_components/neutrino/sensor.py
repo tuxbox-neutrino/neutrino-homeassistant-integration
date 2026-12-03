@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -54,15 +53,12 @@ def _next_program_attributes(data: NeutrinoData) -> dict[str, Any]:
     event = data.state.next
     if event is None:
         return {}
-    end = None
-    if data.next_start is not None and event.duration_min:
-        end = data.next_start + timedelta(minutes=event.duration_min)
     return _without_none(
         {
             "subtitle": event.subtitle,
             "description": event.description,
             "start": data.next_start,
-            "end": end,
+            "end": data.next_end,
         }
     )
 

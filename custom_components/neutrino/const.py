@@ -37,3 +37,6 @@ CLOCK_TOLERANCE = timedelta(minutes=5)
 # How long to wait for the box to enter or leave standby.
 STANDBY_POLL_INTERVAL = 0.5
 STANDBY_POLL_ATTEMPTS = 20
+
+# How long to wait before opening the event stream of a box again.
+EVENTS_RETRY_DELAY = 15

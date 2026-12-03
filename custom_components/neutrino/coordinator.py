@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
+import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     CONF_HOST,
@@ -18,18 +19,24 @@ from homeassistant.const import (
     CONF_PORT,
     CONF_SCAN_INTERVAL,
     CONF_USERNAME,
+    EVENT_HOMEASSISTANT_CLOSE,
+    EVENT_HOMEASSISTANT_STOP,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import Event as HassEvent
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
 
 from .api import (
     MODE_RADIO,
     MODE_TV,
+    NO_SUCH_CHANNEL,
     Channel,
     DeviceInfo,
     Event,
@@ -39,6 +46,7 @@ from .api import (
     NeutrinoRefusedError,
     NeutrinoResponseError,
     State,
+    announces_channel,
 )
 from .const import (
     CLOCK_TOLERANCE,
@@ -49,6 +57,7 @@ from .const import (
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    EVENTS_RETRY_DELAY,
     REFRESH_DELAY,
     SLOW_REFRESH_INTERVAL,
     SLOW_RETRY_INTERVAL,
@@ -61,10 +70,39 @@ _LOGGER = logging.getLogger(__name__)
 type NeutrinoConfigEntry = ConfigEntry[NeutrinoCoordinator]
 
 
+_SESSION: HassKey[aiohttp.ClientSession] = HassKey(f"{DOMAIN}_session")
+
+# What a box announces on its event stream that changes what is shown of it.
+_STATE_EVENTS = frozenset(
+    {"zap", "mode", "standby", "record-start", "record-stop", "playback"}
+)
+
+
+@callback
+def _async_session(hass: HomeAssistant) -> aiohttp.ClientSession:
+    """Return the HTTP session all boxes are asked over.
+
+    It keeps no cookies: the client of a box sends the cookie of its session
+    with each request, so boxes at one address cannot get each other's.
+    """
+    if (session := hass.data.get(_SESSION)) is None:
+        session = hass.data[_SESSION] = async_create_clientsession(
+            hass, auto_cleanup=False, cookie_jar=aiohttp.DummyCookieJar()
+        )
+
+        @callback
+        def detach(_event: HassEvent) -> None:
+            hass.data.pop(_SESSION, None)
+            session.detach()
+
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_CLOSE, detach)
+    return session
+
+
 def create_client(hass: HomeAssistant, data: Mapping[str, Any]) -> NeutrinoClient:
     """Create the client for a box from the data of its config entry."""
     return NeutrinoClient(
-        async_get_clientsession(hass),
+        _async_session(hass),
         data[CONF_HOST],
         data.get(CONF_PORT, DEFAULT_PORT),
         username=data.get(CONF_USERNAME),
@@ -91,6 +129,7 @@ class NeutrinoData:
     current_start: datetime | None = None
     current_end: datetime | None = None
     next_start: datetime | None = None
+    next_end: datetime | None = None
 
 
 def _clock_minutes(clock: str | None) -> int | None:
@@ -168,23 +207,39 @@ def _program_start(
 
 def _build_data(state: State) -> NeutrinoData:
     """Attach absolute times to a state."""
-    now = dt_util.utcnow()
-    start = end = next_start = None
     current: Event | None = state.current
+    upcoming: Event | None = state.next
+    if current is not None and current.start is not None:
+        # The box named the moments itself.
+        return NeutrinoData(
+            state=state,
+            current_start=current.start,
+            current_end=current.end,
+            next_start=upcoming.start if upcoming else None,
+            next_end=upcoming.end if upcoming else None,
+        )
+
+    now = dt_util.utcnow()
+    start = end = next_start = next_end = None
     if current is not None and current.elapsed_min is not None:
         start = _program_start(now, current.elapsed_min, current.start_clock)
         if current.duration_min:
             end = start + timedelta(minutes=current.duration_min)
         next_start = end
         current_clock = _clock_minutes(current.start_clock)
-        next_clock = _clock_minutes(state.next.start_clock if state.next else None)
+        next_clock = _clock_minutes(upcoming.start_clock if upcoming else None)
         if current_clock is not None and next_clock is not None:
             next_start = start + _clock_distance(start, current_clock, next_clock)
+    if upcoming is None:
+        next_start = None
+    elif next_start is not None and upcoming.duration_min:
+        next_end = next_start + timedelta(minutes=upcoming.duration_min)
     return NeutrinoData(
         state=state,
         current_start=start,
         current_end=end,
-        next_start=next_start if state.next else None,
+        next_start=next_start,
+        next_end=next_end,
     )
 
 
@@ -214,6 +269,21 @@ class NeutrinoCoordinator(DataUpdateCoordinator[NeutrinoData]):
         self.channels: dict[str, Channel] = {}
         self._slow_refresh_due: datetime | None = None
         self._slow_refresh_failed = False
+        # The box has new channel lists, or may have: it was not listened to.
+        self._lists_changed = False
+        # While the box is read, what it announces is newer than what is
+        # read: the values it names, and whether there is more to ask for.
+        self._reading = False
+        self._told: dict[str, Any] = {}
+        self._look_again = False
+        self._listener: asyncio.Task[None] | None = None
+        # Whether the event stream of the box is open, and whether it was
+        # asked for before: what the box did since then went unheard.
+        self.listening = False
+        self._asked_to_listen = False
+        self._left = False
+        self._unsub_stop: CALLBACK_TYPE | None = None
+        self._unsub_retry: CALLBACK_TYPE | None = None
 
     @property
     def device_info(self) -> dr.DeviceInfo:
@@ -234,10 +304,14 @@ class NeutrinoCoordinator(DataUpdateCoordinator[NeutrinoData]):
     # -- polling ---------------------------------------------------------
 
     async def _async_update_data(self) -> NeutrinoData:
+        self._reading = True
+        self._told = {}
         try:
             state = await self.client.async_get_state()
             now = dt_util.utcnow()
-            if self._slow_refresh_due is None or now >= self._slow_refresh_due:
+            due = self._slow_refresh_due
+            if self._lists_changed or due is None or now >= due:
+                self._lists_changed = False
                 complete = await self._async_refresh_slow_data()
                 self._slow_refresh_due = now + (
                     SLOW_REFRESH_INTERVAL if complete else SLOW_RETRY_INTERVAL
@@ -245,8 +319,63 @@ class NeutrinoCoordinator(DataUpdateCoordinator[NeutrinoData]):
         except NeutrinoAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except NeutrinoError as err:
+            if self._left and self.data is not None:
+                # The box was let go of while it was read.
+                return self.data
             raise UpdateFailed(str(err)) from err
+        finally:
+            self._reading = False
+        if self.client.login_needed and not self._left:
+            # The box shows what it does, but takes no command without one.
+            self.config_entry.async_start_reauth(self.hass)
+        if self._told and not state.standby:
+            state = replace(state, **self._told)
         return _build_data(state)
+
+    @callback
+    def _async_refresh_finished(self) -> None:
+        """Look again where the look that ended missed a change, or the box."""
+        if self._left:
+            return
+        if self._look_again:
+            self._look_again = False
+            self.config_entry.async_create_background_task(
+                self.hass, self._async_look_again(), f"{self.name} look again"
+            )
+        elif self.listening and self._lost() and self._unsub_retry is None:
+            # The stream is open, so its end will not make the listener
+            # look for the box, and polling may be switched off.
+            self._unsub_retry = async_call_later(
+                self.hass, EVENTS_RETRY_DELAY, self._async_look_for_box
+            )
+
+    async def _async_look_again(self) -> None:
+        """Ask for another look once the one that ended has let go.
+
+        Only then is it settled when the next one may start, which this
+        one joins.
+        """
+        async with self._debounced_refresh.async_lock():
+            pass
+        await super().async_request_refresh()
+
+    @callback
+    def _async_look_for_box(self, _now: datetime) -> None:
+        self._unsub_retry = None
+        if self.listening and self._lost():
+            self._debounced_refresh.async_schedule_call()
+
+    async def async_request_refresh(self) -> None:
+        """Look at the box a moment from now.
+
+        A look that is under way may have read what changed before it did,
+        so another one follows it, which is asked for once that one has
+        ended.
+        """
+        if self._reading:
+            self._look_again = True
+            return
+        await super().async_request_refresh()
 
     async def _async_refresh_slow_data(self) -> bool:
         """Read what rarely changes: the channel lists and the software.
@@ -256,7 +385,11 @@ class NeutrinoCoordinator(DataUpdateCoordinator[NeutrinoData]):
         known stays, and the rest is asked for again a little later.
         """
         complete = True
-        for refresh in (self._async_load_channels, self._async_check_device_info):
+        for refresh in (
+            self.client.async_check_login,
+            self._async_load_channels,
+            self._async_check_device_info,
+        ):
             try:
                 await refresh()
             except NeutrinoAuthError:
@@ -319,14 +452,157 @@ class NeutrinoCoordinator(DataUpdateCoordinator[NeutrinoData]):
                 sw_version=current[CONF_SOFTWARE],
             )
 
+    # -- what the box tells by itself ------------------------------------
+
+    @callback
+    def async_start_listening(self) -> None:
+        """Follow the event stream of the box for as long as it is set up."""
+        if self._listener is not None:
+            return
+        # Not a task of Home Assistant: those are waited for where it waits
+        # for its work to be done, and this one ends with the box only.
+        self._listener = self.hass.loop.create_task(
+            self._async_listen(), name=f"{DOMAIN} events {self.config_entry.title}"
+        )
+        self._unsub_stop = self.hass.bus.async_listen(
+            EVENT_HOMEASSISTANT_STOP, self._async_on_stop
+        )
+
+    async def _async_on_stop(self, _event: HassEvent) -> None:
+        await self.async_shutdown()
+
+    async def _async_leave(self) -> None:
+        """Stop listening and sign out."""
+        self._left = True
+        listener, self._listener = self._listener, None
+        if listener is not None:
+            listener.cancel()
+            await asyncio.wait({listener})
+        await self.client.async_close()
+
+    async def async_shutdown(self) -> None:
+        """Stop polling, listening and taking new commands, and sign out."""
+        if self._unsub_stop is not None:
+            self._unsub_stop()
+            self._unsub_stop = None
+        if self._unsub_retry is not None:
+            self._unsub_retry()
+            self._unsub_retry = None
+        # First, so that no look at the box starts while it is signed out of.
+        await super().async_shutdown()
+        await self._async_leave()
+
+    def _lost(self) -> bool:
+        """Return whether to look for the box, apart from polling it.
+
+        A box that tells what changes may be polled rarely, or not at all,
+        and it cannot tell that it is back. One that waits for a new login
+        is left alone until it got one.
+        """
+        return (
+            not self.last_update_success
+            and self.client.may_push
+            and not isinstance(self.last_exception, ConfigEntryAuthFailed)
+        )
+
+    async def _async_listen(self) -> None:
+        """Follow the event stream, and open it again after it ended."""
+        while True:
+            if self._lost():
+                await self.async_refresh()
+            if self.last_update_success and self.client.pushes:
+                try:
+                    await self.client.async_listen(
+                        self._async_on_event, self._async_on_stream_open
+                    )
+                except NeutrinoError as err:
+                    _LOGGER.debug(
+                        "Event stream of %s: %s", self.config_entry.title, err
+                    )
+                except Exception:
+                    _LOGGER.exception(
+                        "Unexpected error on the event stream of %s",
+                        self.config_entry.title,
+                    )
+                finally:
+                    self.listening = False
+                    self._asked_to_listen = True
+                await self._async_look_after_stream_end()
+            await asyncio.sleep(EVENTS_RETRY_DELAY)
+
+    async def _async_on_stream_open(self) -> None:
+        """Catch up on what the box did while it was not listened to."""
+        if self._asked_to_listen:
+            # The stream was down for a while, or the box had no place for
+            # it. The channel lists may have changed as well, which is
+            # asked for rarely otherwise.
+            self._lists_changed = True
+        self.listening = True
+        await self.async_request_refresh()
+
+    async def _async_look_after_stream_end(self) -> None:
+        """Find out what the end of the event stream means.
+
+        The box may have gone, which the next look at it shows. Or it ended
+        the session, as it does when its password changes: reading goes on
+        without one, so the login is tried here.
+        """
+        try:
+            await self.client.async_check_login()
+        except NeutrinoError as err:
+            _LOGGER.debug("Login at %s: %s", self.config_entry.title, err)
+        await self.async_request_refresh()
+
+    async def _async_on_event(self, name: str, data: dict[str, Any]) -> None:
+        """Take in a change the box announced."""
+        state = self.data.state if self.data is not None else None
+        value = data.get("value")
+        if name in ("volume", "mute"):
+            if type(value) is not int:
+                return
+            # The announcement carries the new value, so the box is not
+            # asked. A look that is planned or under way is left alone; one
+            # that is under way may have read the value before it changed,
+            # also where it finds the box awake that was in standby.
+            change = {"volume": value} if name == "volume" else {"muted": bool(value)}
+            self._told.update(change)
+            if state is None or state.standby:
+                return
+            self.data = replace(self.data, state=replace(state, **change))
+            self.async_update_listeners()
+            return
+        if name == "bouquets-changed":
+            self._lists_changed = True
+        elif name == "epg-updated":
+            # Guide data keeps arriving. It matters where the programme of
+            # the running channel is still missing.
+            if state is None or state.channel is None or state.current is not None:
+                return
+            if not announces_channel(data, state.channel.id):
+                return
+        elif name not in _STATE_EVENTS:
+            return
+        await self.async_request_refresh()
+
     # -- commands --------------------------------------------------------
 
-    def command_error(self) -> HomeAssistantError:
-        """Return the error to raise when the box did not take a command."""
+    def command_error(self, cause: NeutrinoError | None = None) -> HomeAssistantError:
+        """Return the error to raise when the box did not take a command.
+
+        A box that refused the login is asked for a new one.
+        """
+        key = "command_failed"
+        placeholders = {"name": self.config_entry.title}
+        if isinstance(cause, NeutrinoAuthError):
+            key = "login_needed"
+            self.config_entry.async_start_reauth(self.hass)
+        elif isinstance(cause, NeutrinoRefusedError) and cause.code:
+            key = "command_refused"
+            placeholders["reason"] = cause.code
         return HomeAssistantError(
             translation_domain=DOMAIN,
-            translation_key="command_failed",
-            translation_placeholders={"name": self.config_entry.title},
+            translation_key=key,
+            translation_placeholders=placeholders,
         )
 
     async def _async_guard[T](self, command: Awaitable[T]) -> T:
@@ -334,7 +610,7 @@ class NeutrinoCoordinator(DataUpdateCoordinator[NeutrinoData]):
         try:
             return await command
         except NeutrinoError as err:
-            raise self.command_error() from err
+            raise self.command_error(err) from err
 
     async def async_send(self, command: Awaitable[None], **changes: Any) -> None:
         """Send a command to the box.
@@ -388,11 +664,10 @@ class NeutrinoCoordinator(DataUpdateCoordinator[NeutrinoData]):
 
     async def _async_zap(self, channel: Channel) -> State:
         state = await self._async_awake_state()
+        await self.client.async_zap(channel.id, radio=channel.radio)
         mode = state.mode
-        if mode in (MODE_TV, MODE_RADIO) and (mode == MODE_RADIO) != channel.radio:
+        if mode in (MODE_TV, MODE_RADIO):
             mode = MODE_RADIO if channel.radio else MODE_TV
-            await self.client.async_set_mode(mode)
-        await self.client.async_zap(channel.id)
         return replace(state, mode=mode, channel=channel, current=None, next=None)
 
     async def async_zap(self, channel: Channel) -> None:
@@ -415,10 +690,13 @@ class NeutrinoCoordinator(DataUpdateCoordinator[NeutrinoData]):
             await self._async_guard(self._async_awake_state())
             try:
                 await self.client.async_zap_by_name(name)
-            except NeutrinoRefusedError:
-                return False
             except NeutrinoError as err:
-                raise self.command_error() from err
+                if (
+                    isinstance(err, NeutrinoRefusedError)
+                    and err.code == NO_SUCH_CHANNEL
+                ):
+                    return False
+                raise self.command_error(err) from err
             # Show the new channel at once.
             await self.async_refresh()
             return True

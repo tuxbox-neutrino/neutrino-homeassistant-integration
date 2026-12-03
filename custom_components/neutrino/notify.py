@@ -40,7 +40,7 @@ class NeutrinoNotify(NeutrinoEntity, NotifyEntity):
         timeout: int | None = None,  # noqa: ASYNC109
         confirm: bool = False,
     ) -> None:
-        """Show a popup, or with `confirm` a message that waits for OK.
+        """Show a popup, or with `confirm` a message that waits to be closed.
 
         `timeout` is the number of seconds the box shows the text.
         """

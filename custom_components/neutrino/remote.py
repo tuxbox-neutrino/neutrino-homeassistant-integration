@@ -87,13 +87,15 @@ class NeutrinoRemote(NeutrinoEntity, RemoteEntity):
                     try:
                         await client.async_send_key(key)
                     except NeutrinoRefusedError as err:
+                        if err.code not in (None, "no-such-key"):
+                            raise self.coordinator.command_error(err) from err
                         raise ServiceValidationError(
                             translation_domain=DOMAIN,
                             translation_key="unknown_key",
                             translation_placeholders={"key": key},
                         ) from err
                     except NeutrinoError as err:
-                        raise self.coordinator.command_error() from err
+                        raise self.coordinator.command_error(err) from err
         finally:
             # A key can change anything, so look at the box again.
             await self.coordinator.async_request_refresh()

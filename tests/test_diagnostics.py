@@ -10,12 +10,14 @@ from pytest_homeassistant_custom_component.components.diagnostics import (
 )
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
+from .conftest import V1, spin
 from .fake_box import FakeBox
 
 
 async def test_diagnostics_show_the_state_without_secrets(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
+    api: str,
     box: FakeBox,
     config_entry: MockConfigEntry,
 ) -> None:
@@ -26,6 +28,8 @@ async def test_diagnostics_show_the_state_without_secrets(
     )
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
+    if api == V1:
+        await spin(lambda: config_entry.runtime_data.listening)
 
     diagnostics = await get_diagnostics_for_config_entry(
         hass, hass_client, config_entry
@@ -37,6 +41,9 @@ async def test_diagnostics_show_the_state_without_secrets(
     assert diagnostics["entry"]["data"]["host"] == "**REDACTED**"
     assert diagnostics["entry"]["data"]["model"] == "HD60"
     assert diagnostics["available"] is True
+    assert diagnostics["interface"] == api
+    # Whether the box is heard when it tells what changes.
+    assert diagnostics["listening"] is (api == V1)
     assert diagnostics["state"]["volume"] == 40
     assert diagnostics["state"]["channel"]["name"] == "ZDF HD"
     assert diagnostics["source_list"] == ["Das Erste HD", "ZDF HD", "VOX HD"]

@@ -15,18 +15,26 @@
       },
       "auth": {
         "title": "An der Box anmelden",
-        "description": "Die Box unter {host} verlangt eine Anmeldung. Gib Benutzername und Passwort ihrer Weboberfläche ein.",
+        "description": "Die Box unter {host} verlangt eine Anmeldung. Gib Benutzername und Passwort ein, mit denen du dich an ihrer Weboberfläche anmeldest.",
         "data": {
           "username": "Benutzername",
           "password": "Passwort"
+        },
+        "data_description": {
+          "username": "root, sofern du ihn nicht geändert hast.",
+          "password": "Hat die Box noch ihr erstes Passwort – aus dem Auslieferungszustand oder am Fernseher angezeigt –, braucht sie zuerst ein eigenes: Vergib es in der Weboberfläche der Box."
         }
       },
       "reauth_confirm": {
         "title": "Erneut anmelden",
-        "description": "{name} nimmt die gespeicherte Anmeldung nicht mehr an. Gib Benutzername und Passwort der Weboberfläche ein.",
+        "description": "{name} verlangt eine Anmeldung oder nimmt die gespeicherte nicht mehr an. Gib Benutzername und Passwort der Weboberfläche ein.",
         "data": {
           "username": "Benutzername",
           "password": "Passwort"
+        },
+        "data_description": {
+          "username": "root, sofern du ihn nicht geändert hast.",
+          "password": "Hat die Box noch ihr erstes Passwort – aus dem Auslieferungszustand oder am Fernseher angezeigt –, braucht sie zuerst ein eigenes: Vergib es in der Weboberfläche der Box."
         }
       },
       "reconfigure": {
@@ -36,13 +44,28 @@
           "host": "Hostname oder IP-Adresse",
           "port": "Port"
         }
+      },
+      "reconfigure_auth": {
+        "title": "An der neuen Adresse anmelden",
+        "description": "Home Assistant kann nicht sicher sein, dass die Box unter {host} wirklich {name} ist, und verwendet die gespeicherte Anmeldung dort deshalb nicht. Gib Benutzername und Passwort ihrer Weboberfläche ein.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "username": "root, sofern du ihn nicht geändert hast.",
+          "password": "Hat die Box noch ihr erstes Passwort – aus dem Auslieferungszustand oder am Fernseher angezeigt –, braucht sie zuerst ein eigenes: Vergib es in der Weboberfläche der Box."
+        }
       }
     },
     "error": {
       "cannot_connect": "Unter dieser Adresse antwortet nichts. Ist die Box eingeschaltet (Standby genügt) und stimmt die Adresse?",
+      "host_not_accepted": "Unter diesem Namen antwortet die Box nicht. Gib stattdessen ihre IP-Adresse ein.",
       "invalid_auth": "Die Box nimmt diesen Benutzernamen und dieses Passwort nicht an.",
       "invalid_host": "Das kann keine Adresse sein. Gib den Hostnamen oder die IP-Adresse der Box ein, zum Beispiel 192.0.2.10.",
       "not_neutrino": "Unter dieser Adresse antwortet etwas, aber nicht wie eine Neutrino-Box. Prüfe Adresse und Port.",
+      "password_change_required": "Die Box hat noch ihr erstes Passwort – das aus dem Auslieferungszustand oder das am Fernseher angezeigte – und nimmt damit keine Befehle an. Öffne die Weboberfläche der Box im Browser, vergib dort ein eigenes Passwort und gib es hier ein.",
+      "too_many_attempts": "Nach mehreren falschen Anmeldungen nimmt die Box gerade keine an. Warte eine Minute und versuche es erneut.",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant."
     },
     "abort": {
@@ -71,6 +94,12 @@
   "exceptions": {
     "command_failed": {
       "message": "{name} hat den Befehl nicht ausgeführt. Ist die Box eingeschaltet und erreichbar?"
+    },
+    "command_refused": {
+      "message": "{name} hat den Befehl abgelehnt ({reason})."
+    },
+    "login_needed": {
+      "message": "{name} nimmt diesen Befehl erst nach einer Anmeldung an. Trage sie unter Einstellungen → Geräte & Dienste → Neutrino ein."
     },
     "unknown_channel": {
       "message": "Die Box kennt keinen Sender namens „{channel}“."
@@ -156,11 +185,11 @@
         },
         "timeout": {
           "name": "Anzeigedauer",
-          "description": "Nach so vielen Sekunden verschwindet die Meldung. Ohne Angabe gilt die Einstellung der Box."
+          "description": "Nach so vielen Sekunden verschwindet die Meldung. Ohne Angabe gilt die Einstellung der Box; bei einer Box mit aktueller Software gilt sie immer."
         },
         "confirm": {
-          "name": "Auf OK warten",
-          "description": "Zeigt eine Meldung, die stehen bleibt, bis jemand auf der Fernbedienung OK drückt – statt eines Popups, das von selbst verschwindet."
+          "name": "Auf das Schließen warten",
+          "description": "Zeigt eine Meldung, die darauf wartet, mit der Fernbedienung geschlossen zu werden – statt eines Popups, das von selbst verschwindet. Eine Box mit aktueller Software schließt sie außerdem, sobald die dort für solche Meldungen eingestellte Zeit abgelaufen ist."
         }
       }
     }

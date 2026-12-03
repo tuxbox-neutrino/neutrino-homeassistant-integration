@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from .conftest import advance, entity_id
+from .conftest import advance, control_only, entity_id
 from .fake_box import FakeBox
 
 
@@ -61,6 +61,7 @@ async def test_next_program_sensor(
     assert state.attributes["end"] == datetime(2026, 11, 20, 22, 30, tzinfo=UTC)
 
 
+@control_only
 async def test_next_program_after_a_gap_starts_at_its_own_time(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -118,6 +119,7 @@ async def test_very_long_title_is_cut_to_what_a_state_can_hold(
     assert state.state == "x" * 254 + "…"
 
 
+@control_only
 @pytest.mark.parametrize(
     "now", ["2026-11-20 20:54:57+00:00", "2026-11-20 20:56:03+00:00"]
 )
@@ -140,6 +142,7 @@ async def test_start_holds_when_the_clocks_differ_a_little(
     assert state.attributes["end"] == datetime(2026, 11, 20, 21, 15, tzinfo=UTC)
 
 
+@control_only
 async def test_start_is_counted_back_when_the_clock_of_the_box_does_not_fit(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -158,6 +161,7 @@ async def test_start_is_counted_back_when_the_clock_of_the_box_does_not_fit(
     assert state.attributes["start"] == datetime(2026, 11, 20, 20, 45, tzinfo=UTC)
 
 
+@control_only
 @pytest.mark.parametrize(
     ("now", "current", "upcoming", "expected"),
     [
@@ -190,6 +194,7 @@ async def test_next_start_in_the_night_the_clocks_change(
     assert state.attributes["start"] == datetime(*expected, tzinfo=UTC)
 
 
+@control_only
 async def test_start_time_that_is_none_is_no_crash(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

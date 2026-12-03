@@ -10,7 +10,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.neutrino.const import DOMAIN
 
-from .conftest import device_of, entity_id
+from .conftest import control_only, device_of, entity_id, v1_only
 from .fake_box import FakeBox
 
 
@@ -51,6 +51,7 @@ async def test_notify_puts_the_title_above_the_message(
     assert box.messages == [("popup", "Waschmaschine\nProgramm beendet", "")]
 
 
+@control_only
 async def test_send_message_action_with_timeout(
     hass: HomeAssistant, box: FakeBox, notifier: str
 ) -> None:
@@ -62,6 +63,41 @@ async def test_send_message_action_with_timeout(
     )
 
     assert box.messages == [("popup", "Essen ist fertig", "30")]
+
+
+@v1_only
+async def test_box_with_current_software_shows_a_message_as_long_as_it_is_set_to(
+    hass: HomeAssistant, box: FakeBox, notifier: str
+) -> None:
+    await hass.services.async_call(
+        DOMAIN,
+        "send_message",
+        {ATTR_ENTITY_ID: notifier, "message": "Essen ist fertig", "timeout": 30},
+        blocking=True,
+    )
+
+    assert box.messages == [("popup", "Essen ist fertig", "")]
+
+
+@v1_only
+async def test_reason_the_box_gives_for_a_refusal_is_passed_on(
+    hass: HomeAssistant, box: FakeBox, notifier: str
+) -> None:
+    box.overrides["/osd/message"] = (409, "message-on-screen")
+
+    with pytest.raises(HomeAssistantError) as refused:
+        await hass.services.async_call(
+            "notify",
+            "send_message",
+            {ATTR_ENTITY_ID: notifier, "message": "Hallo"},
+            blocking=True,
+        )
+
+    assert refused.value.translation_key == "command_refused"
+    assert refused.value.translation_placeholders == {
+        "name": "AX HD60",
+        "reason": "message-on-screen",
+    }
 
 
 async def test_send_message_action_that_waits_for_ok(

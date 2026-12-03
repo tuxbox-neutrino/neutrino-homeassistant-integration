@@ -21,7 +21,7 @@ from pytest_homeassistant_custom_component.typing import (
 from custom_components.neutrino import coordinator as coordinator_module
 from custom_components.neutrino.const import CONF_BOUQUETS
 
-from .conftest import advance, entity_id, entry_for
+from .conftest import advance, entity_id, entry_for, v1_only
 from .fake_box import PNG, FakeBox, FakeChannel
 
 ZDF = "b24403f300012b66"
@@ -152,12 +152,12 @@ async def test_running_programme_writes_no_new_state_with_every_poll(
     await hass.async_block_till_done()
     player = entity_id(hass, "media_player", "media_player", box)
     before = hass.states.get(player)
-    polls = len(box.requested("standby"))
+    polls = box.state_reads()
 
     await advance(hass, freezer, 10)
     await advance(hass, freezer, 10)
 
-    assert len(box.requested("standby")) == polls + 2
+    assert box.state_reads() == polls + 2
     assert hass.states.get(player) is before
 
 
@@ -411,12 +411,25 @@ async def test_box_that_does_not_wake_up_is_no_unknown_channel(
 async def test_zap_by_name_that_fails_otherwise_is_no_unknown_channel(
     hass: HomeAssistant, box: FakeBox, player: str
 ) -> None:
-    box.overrides["zapto"] = 500
+    box.overrides.update({"zapto": 500, "/zap": 500})
 
     with pytest.raises(HomeAssistantError) as error:
         await call(hass, "select_source", player, source="tagesschau24 HD")
 
     assert error.value.translation_key == "command_failed"
+
+
+@v1_only
+async def test_channel_by_name_that_a_recording_keeps_off_is_no_unknown_channel(
+    hass: HomeAssistant, box: FakeBox, player: str
+) -> None:
+    box.overrides["/zap"] = (409, "recording-holds-tuner")
+
+    with pytest.raises(HomeAssistantError) as error:
+        await call(hass, "select_source", player, source="tagesschau24 HD")
+
+    assert error.value.translation_key == "command_refused"
+    assert error.value.translation_placeholders["reason"] == "recording-holds-tuner"
 
 
 async def test_box_woken_for_an_unknown_channel_is_shown_as_on(
@@ -452,7 +465,7 @@ async def test_box_that_woke_up_although_the_command_failed_is_shown_as_on(
     await hass.async_block_till_done()
     player = entity_id(hass, "media_player", "media_player", box)
     # The box takes the command, but then one answer gets lost.
-    box.dropped = {"setmode"}
+    box.dropped = {"setmode", "/recordings"}
 
     with pytest.raises(HomeAssistantError):
         await call(hass, "turn_on", player)
@@ -480,7 +493,6 @@ async def test_select_source_wakes_a_box_in_standby(
 
     assert box.standby is False
     assert box.channel_id == VOX
-    assert box.requested("zapto")[-1] == f"zapto?{VOX}"
     assert hass.states.get(player).state == "playing"
 
 
