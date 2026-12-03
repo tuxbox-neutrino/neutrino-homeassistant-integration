@@ -14,14 +14,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.neutrino.const import DOMAIN
 
-from .conftest import StartBox, advance, entity_id, entry_for
+from .conftest import StartBox, advance, device_of, entity_id, entry_for
 from .fake_box import FakeBox
-
-
-def device_of(hass: HomeAssistant, box: FakeBox) -> dr.DeviceEntry:
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, box.mac)})
-    assert device is not None
-    return device
 
 
 async def test_box_becomes_a_device(

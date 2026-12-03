@@ -10,7 +10,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.neutrino.const import DOMAIN
 
-from .conftest import entity_id
+from .conftest import device_of, entity_id
 from .fake_box import FakeBox
 
 
@@ -80,9 +80,7 @@ async def test_send_message_action_that_waits_for_ok(
 async def test_send_message_action_reaches_the_box_by_its_device(
     hass: HomeAssistant, box: FakeBox, notifier: str, loaded_entry: MockConfigEntry
 ) -> None:
-    from homeassistant.helpers import device_registry as dr
-
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, box.mac)})
+    device = device_of(hass, box)
 
     await hass.services.async_call(
         DOMAIN,
