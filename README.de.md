@@ -39,8 +39,8 @@ werden, und es ist keine Cloud beteiligt.
   Senderliste zur Auswahl, nächster/vorheriger Sender und ein Medien-Browser
   mit allen TV- und Radio-Bouquets (den Senderlisten der Box).
 - Eine **Fernbedienung**, die jede Taste auf der Box drückt.
-- **Meldungen auf dem Fernseher**, als Popup oder als Meldung, die auf OK
-  wartet.
+- **Meldungen auf dem Fernseher**, als Popup oder als Meldung, die darauf
+  wartet, geschlossen zu werden.
 - **Sensoren** für den Sender, die laufende und die nächste Sendung und – wenn
   du sie möchtest – Signalwerte des Tuners.
 - Eine **Aufnahme-Anzeige**, zum Beispiel damit Automationen die Box nicht
@@ -57,8 +57,20 @@ werden, und es ist keine Cloud beteiligt.
   im Router eine feste Adresse, sonst verliert Home Assistant sie, wenn die
   Adresse wechselt.
 
-Der Webserver der Box gehört zu Neutrino und ist von Haus aus an. Hast du ihn
-mit einer Anmeldung geschützt, halte Benutzername und Passwort bereit.
+Der Webserver der Box gehört zu Neutrino und ist von Haus aus an. Ob du eine
+Anmeldung brauchst, hängt von der Software der Box ab:
+
+- Eine Box mit **aktueller Software** nimmt Befehle erst nach einer Anmeldung
+  an. Halte den Benutzernamen (`root`, sofern du ihn nicht geändert hast) und
+  das Passwort ihrer Weboberfläche bereit. Hat die Box noch ihr erstes
+  Passwort – das aus dem Auslieferungszustand oder das am Fernseher
+  angezeigte –, braucht sie zuerst ein eigenes: Öffne die Weboberfläche der
+  Box im Browser, melde dich an und vergib eines.
+- Eine Box mit **älterer Software** verlangt nur dann eine Anmeldung, wenn du
+  ihren Webserver damit geschützt hast.
+
+Du musst nicht wissen, welche von beiden du hast: Der Dialog fragt nach der
+Anmeldung, wenn die Box eine verlangt.
 
 ## Installieren
 
@@ -108,8 +120,9 @@ rm neutrino.tar.gz
 3. Trage die Adresse der Box ein – ihre IP-Adresse, ihren Hostnamen oder den
    Link, mit dem du ihre Weboberfläche öffnest. Lass den Port auf `80`, sofern
    du den Port des Webservers der Box nicht geändert hast.
-4. Verlangt die Box eine Anmeldung, fragt ein zweiter Schritt nach
-   Benutzername und Passwort.
+4. Verlangt die Box eine Anmeldung – eine Box mit aktueller Software tut das
+   immer –, fragt ein zweiter Schritt nach Benutzername und Passwort ihrer
+   Weboberfläche.
 
 <img src="docs/images/add-box-de.png" width="480" alt="Der Dialog „Neutrino-Box hinzufügen“ mit je einem Feld für Adresse und Port">
 
@@ -128,7 +141,8 @@ Box wird lauter oder leiser.
 Wiederhole die Schritte oben für jede Box. Jede Box wird an ihrer
 Hardware-Adresse im Netz erkannt. Deshalb lässt sich dieselbe Box nicht doppelt
 hinzufügen, und eine Box behält ihre Entitäten und ihren Verlauf, wenn sich
-ihre IP-Adresse ändert.
+ihre IP-Adresse ändert. Eine Box mit aktueller Software wird auch dann
+wiedererkannt, wenn sie vom Netzwerkkabel auf ihre WLAN-Karte wechselt.
 
 Zwei Boxen desselben Modells heißen zunächst gleich. Benenne die Geräte um –
 zum Beispiel in *Wohnzimmer* und *Schlafzimmer* –, damit du sie
@@ -137,9 +151,17 @@ auseinanderhalten kannst.
 ### Adresse oder Anmeldung später ändern
 
 Öffne **Einstellungen → Geräte & Dienste → Neutrino**, öffne das Menü der Box
-und wähle **Neu konfigurieren**, um eine neue Adresse einzutragen. Lehnt die
-Box die gespeicherte Anmeldung irgendwann ab, fragt Home Assistant von selbst
-nach der neuen.
+und wähle **Neu konfigurieren**, um eine neue Adresse einzutragen. Home
+Assistant prüft, ob dort dieselbe Box antwortet, bevor es die gespeicherte
+Anmeldung verwendet. Wo es das nicht prüfen kann – die Box verrät ohne
+Anmeldung nichts oder nennt nichts, woran sie zu erkennen wäre –, fragt der
+Dialog stattdessen nach Benutzername und Passwort.
+
+Lehnt die Box die gespeicherte Anmeldung irgendwann ab – weil du ihr Passwort
+geändert hast oder weil neue Software auf der Box eine Anmeldung verlangt, wo
+die alte keine wollte –, fragt Home Assistant von selbst danach: Die Box zeigt
+unter **Einstellungen → Geräte & Dienste** einen Hinweis, und der Dialog
+dahinter nimmt Benutzername und Passwort entgegen.
 
 ## Entitäten
 
@@ -241,8 +263,8 @@ data:
 | Feld | Bedeutung |
 | --- | --- |
 | `message` | Der Text. Pflicht. |
-| `timeout` | Sekunden, bis die Meldung verschwindet. Ohne Angabe gilt die Einstellung der Box. |
-| `confirm` | `true` zeigt eine Meldung, die stehen bleibt, bis jemand OK drückt, statt eines Popups. |
+| `timeout` | Sekunden, bis die Meldung verschwindet. Ohne Angabe gilt die Einstellung der Box. Bei einer Box mit aktueller Software gilt sie immer. |
+| `confirm` | `true` zeigt statt eines Popups eine Meldung, die darauf wartet, mit der Fernbedienung geschlossen zu werden. Eine Box mit aktueller Software schließt sie außerdem, sobald die dort für solche Meldungen eingestellte Zeit abgelaufen ist. |
 
 Die Standard-Aktion `notify.send_message` geht ebenfalls; sie zeigt ein Popup,
 mit dem Titel – falls angegeben – als erster Zeile. Eine Box im Standby zeigt
@@ -255,12 +277,26 @@ nichts an.
 
 | Einstellung | Vorgabe | Bedeutung |
 | --- | --- | --- |
-| Box abfragen alle | 10 s | Wie oft Home Assistant die Box fragt, was sie gerade tut (5 s bis 1 h). Ein Befehl aus Home Assistant zeigt seine Wirkung sofort, ohne auf die nächste Abfrage zu warten. |
+| Box abfragen alle | 10 s | Wie oft Home Assistant die Box fragt, was sie gerade tut (5 s bis 1 h). Ein Befehl aus Home Assistant zeigt seine Wirkung sofort, ohne auf die nächste Abfrage zu warten. Dasselbe gilt für das, was du an einer Box mit aktueller Software tust: Sie meldet es Home Assistant von selbst. |
 | Bouquets in der Quellenliste | erstes Favoriten-Bouquet | Die Sender dieser Bouquets füllen die Quellenliste des Media-Players. Ohne Auswahl gilt das erste Favoriten-Bouquet oder, wenn die Box keine Favoriten hat, das erste Bouquet. |
 
 Die Senderliste wird beim Hinzufügen der Box gelesen und danach einmal pro
-Stunde. Um sie nach dem Bearbeiten der Bouquets auf der Box sofort neu zu
-lesen, lade die Box in Home Assistant neu (Menü der Box → **Neu laden**).
+Stunde. Eine Box mit aktueller Software meldet außerdem, wenn ihre Bouquets
+bearbeitet wurden, und die Liste wird sofort neu gelesen. Bei einer Box mit
+älterer Software lade die Box in Home Assistant neu (Menü der Box →
+**Neu laden**), um die Liste sofort neu zu lesen.
+
+Nach einer Box mit aktueller Software, die nicht erreichbar ist, sieht Home
+Assistant alle 15 Sekunden – unabhängig von dieser Einstellung. So ist sie
+kurz nach dem Einschalten wieder da. Eine Box mit älterer Software ist mit
+ihrer nächsten Abfrage wieder da.
+
+Home Assistant kann das Abfragen einer Box auch ganz lassen: Öffne das Menü
+der Box, wähle **Systemoptionen** und schalte dort das Abfragen ab. Eine Box
+mit aktueller Software zeigt weiterhin, was du an ihr tust, weil sie es Home
+Assistant meldet. Eine Box mit älterer Software wird dann nur noch nach einem
+Befehl gefragt und wenn eine Automation `homeassistant.update_entity`
+aufruft.
 
 ## Beispiele
 
@@ -374,11 +410,41 @@ tap_action:
 
 **Die Box verlangt eine Anmeldung, und die Anmeldung wird abgelehnt**
 
-- *Wahrscheinliche Ursache:* Der Webserver der Box hat einen eigenen
-  Benutzernamen und ein eigenes Passwort. Es sind nicht die von Home
-  Assistant.
-- *Abhilfe:* Trage den Benutzernamen und das Passwort ein, nach denen die
-  Weboberfläche der Box im Browser fragt.
+- *Wahrscheinliche Ursache:* Die Box will Benutzername und Passwort ihrer
+  eigenen Weboberfläche. Es sind nicht die von Home Assistant.
+- *Abhilfe:* Trage den Benutzernamen und das Passwort ein, mit denen du dich
+  im Browser an der Weboberfläche der Box anmeldest. Der Benutzername ist
+  `root`, sofern du ihn nicht geändert hast.
+
+**„Die Box hat noch ihr erstes Passwort“**
+
+- *Wahrscheinliche Ursache:* Eine Box mit aktueller Software nimmt Befehle
+  erst an, wenn ihr erstes Passwort – das aus dem Auslieferungszustand oder
+  das am Fernseher angezeigte – ersetzt ist.
+- *Abhilfe:* Öffne `http://<Adresse der Box>/` im Browser, melde dich an und
+  vergib ein eigenes Passwort mit mindestens 8 Zeichen. Trage dieses Passwort
+  dann in Home Assistant ein.
+
+**„Nach mehreren falschen Anmeldungen nimmt die Box gerade keine an“**
+
+- *Wahrscheinliche Ursache:* Nach falschen Passwörtern bremst die Box
+  Anmeldungen aus, und zwar für jedes Gerät – auch für deinen Browser.
+- *Abhilfe:* Warte eine Minute und trage dann das richtige Passwort ein.
+
+**„Unter diesem Namen antwortet die Box nicht“**
+
+- *Wahrscheinliche Ursache:* Eine Box mit aktueller Software antwortet nur
+  unter ihrer IP-Adresse und unter Namen, die sie als ihre eigenen kennt.
+- *Abhilfe:* Trage die IP-Adresse der Box ein.
+
+**Eine Box zeigt, was sie tut, nimmt aber keinen Befehl an („erst nach einer
+Anmeldung“)**
+
+- *Wahrscheinliche Ursache:* Die Box hat neue Software bekommen, die eine
+  Anmeldung verlangt, und Home Assistant hat keine für sie gespeichert.
+- *Abhilfe:* Die Box zeigt unter **Einstellungen → Geräte & Dienste** einen
+  Hinweis. Wähle ihn aus und trage Benutzername und Passwort der Weboberfläche
+  der Box ein.
 
 **Alle Entitäten einer Box sind „nicht verfügbar“**
 
@@ -417,34 +483,59 @@ Adresse, Anmeldung und Hardware-Adresse werden aus dieser Datei entfernt.
 
 ## Wie es arbeitet und was es nicht kann
 
-- Home Assistant fragt jede Box alle paar Sekunden per HTTP ab, über die
-  `/control/`-Schnittstelle des in Neutrino eingebauten Webservers. Diese
-  Schnittstelle gibt es in Tuxbox-Neutrino und in kompatiblen Forks; die
-  Integration hängt also nicht an einem bestimmten Stand.
+- Home Assistant spricht per HTTP mit dem Webserver, der in Neutrino
+  eingebaut ist. Eine Box mit aktueller Software wird über ihre
+  `/api/v1`-Schnittstelle gefragt. Eine Box mit älterer Software hat diese
+  nicht und wird über die `/control/`-Schnittstelle gefragt, die es in
+  Tuxbox-Neutrino und in kompatiblen Forks seit vielen Jahren gibt. Home
+  Assistant findet selbst heraus, welche von beiden eine Box anbietet, und
+  erneut, nachdem die Box weg war – eine Box arbeitet also weiter, wenn sie
+  neue Software bekommt oder ein anderes Image startet.
 - Boxen werden über ihre Adresse hinzugefügt. Neutrino meldet sich nicht von
   selbst im Netz, deshalb kann Home Assistant Boxen nicht selbst finden.
-- Änderungen direkt an der Box erscheinen in Home Assistant mit der nächsten
-  Abfrage, in der Voreinstellung innerhalb von 10 Sekunden.
+- Eine Box mit aktueller Software meldet Home Assistant sofort, wenn sich
+  Sender, Lautstärke, Standby oder eine Aufnahme ändern. Zusätzlich wird jede
+  Box alle paar Sekunden gefragt; so erscheinen Änderungen an einer Box mit
+  älterer Software, in der Voreinstellung innerhalb von 10 Sekunden.
 - Die Sendezeiten stammen aus dem Programmführer der Box. Fehlen einem Sender
   die Programmdaten, sind die Sendungs-Sensoren `unknown`.
 - Timer, Aufnahmen und das Filmarchiv der Box stehen in Home Assistant nicht
   zur Verfügung.
 
+Worin sich die beiden Arten von Boxen unterscheiden:
+
+| | Aktuelle Software (`/api/v1`) | Ältere Software (`/control/`) |
+| --- | --- | --- |
+| Anmeldung | Benutzername und Passwort der Weboberfläche, immer | Nur wenn du den Webserver geschützt hast |
+| Was du an der Box tust | Erscheint sofort | Erscheint mit der nächsten Abfrage |
+| Wie lange eine Meldung bleibt | Einstellung der Box | `timeout` der Aktion, sonst die Einstellung der Box |
+
+Um zu sehen, zu welcher Art eine Box gehört, öffne
+`http://<Adresse der Box>/api/v1/session` im Browser: Eine Box mit aktueller
+Software antwortet mit einem kurzen Text in geschweiften Klammern, eine Box
+mit älterer Software mit einer Fehlerseite.
+
 ### Wie getestet wurde
 
 Eine automatische Testsuite lässt die Integration gegen eine nachgebildete Box
-laufen (`tests/fake_box.py`), die dieselbe HTTP-Schnittstelle spricht,
-einschließlich der Eigenheiten älterer Stände. Das Lesen – Gerätedaten,
-Zustand, Programmführer, Bouquets, Sender und Logos – wurde zusätzlich an
-echten Boxen mit einem älteren und einem aktuellen Tuxbox-Neutrino geprüft.
-Befehle, die an einer Box etwas ändern, wurden nur gegen die nachgebildete Box
-getestet.
+laufen (`tests/fake_box.py`), die beide HTTP-Schnittstellen spricht,
+einschließlich der Eigenheiten älterer Stände. Die meisten Tests laufen
+zweimal, einmal je Schnittstelle.
 
-Der ganze Weg – zwei Boxen in der Oberfläche hinzufügen, steuern,
-Einstellungen und Diagnose – lief außerdem in einer echten Instanz von Home
-Assistant 2026.2 gegen zwei nachgebildete Boxen, auf Englisch und auf Deutsch.
-Auf GitHub läuft die Testsuite gegen Home Assistant 2026.2 und den neuesten
-Stand, bei jeder Änderung und einmal im Monat.
+Das Lesen – Gerätedaten, Zustand, Programmführer, Bouquets, Sender und Logos –
+wurde zusätzlich an echten Boxen geprüft: über `/control/` mit einem älteren
+und einem aktuellen Tuxbox-Neutrino, über `/api/v1` mit zwei aktuellen
+Ständen, wobei auch der Ereignisstrom geöffnet wurde. Die Anmeldung, das, was
+eine Box auf ihrem Ereignisstrom meldet, und Befehle, die an einer Box etwas
+ändern, wurden nur gegen die nachgebildete Box getestet.
+
+Der ganze Weg – Boxen hinzufügen, anmelden, steuern, Einstellungen und
+Diagnose – lief außerdem in einer echten Instanz von Home Assistant 2026.2
+gegen zwei nachgebildete Boxen, je eine von jeder Art. Die Dialoge zum
+Hinzufügen einer Box samt Anmeldung und für eine neue Adresse wurden im
+Browser auf Englisch und auf Deutsch durchgegangen. Auf GitHub läuft die
+Testsuite gegen Home Assistant 2026.2 und den neuesten Stand, bei jeder
+Änderung und einmal im Monat.
 
 ## Entwicklung
 
@@ -462,16 +553,23 @@ python3 -m venv .venv
 Die Tests starten einen kleinen Webserver, der sich wie eine Box verhält; eine
 echte Box ist nicht nötig. Um die Integration ohne Box von Hand auszuprobieren,
 starte diesen Server einzeln und füge in Home Assistant `127.0.0.1` mit Port
-`8080` hinzu:
+`8080` hinzu. Führe einen der beiden Befehle aus: Der erste ist eine Box mit
+älterer Software, der zweite eine Box mit aktueller Software, die die
+Anmeldung `root` / `example-password` verlangt.
 
 ```sh
 .venv/bin/python -m tests.fake_box --port 8080
+.venv/bin/python -m tests.fake_box --port 8080 --api-v1 \
+    --username root --password example-password
 ```
 
 | Pfad | Inhalt |
 | --- | --- |
-| `custom_components/neutrino/api.py` | Client für die HTTP-Schnittstelle der Box, frei von Home-Assistant-Code |
-| `custom_components/neutrino/coordinator.py` | Fragt eine Box ab und sendet ihr Befehle |
+| `custom_components/neutrino/api.py` | Client für eine Box, der die Schnittstelle wählt, die die Box anbietet; frei von Home-Assistant-Code, wie die nächsten vier |
+| `custom_components/neutrino/coreapi.py` | Die `/api/v1`-Schnittstelle: Anmeldung, Lesen, Befehle, Ereignisstrom |
+| `custom_components/neutrino/control.py` | Die `/control/`-Schnittstelle älterer Software |
+| `custom_components/neutrino/link.py`, `model.py` | Die HTTP-Verbindung zu einer Box und das, was beide Schnittstellen über sie sagen |
+| `custom_components/neutrino/coordinator.py` | Hält den Zustand einer Box aktuell und sendet ihr Befehle |
 | `custom_components/neutrino/config_flow.py` | Dialoge zum Hinzufügen einer Box und für ihre Einstellungen |
 | `custom_components/neutrino/*.py` | Je Entitätsart eine Datei |
 | `custom_components/neutrino/translations/` | Texte, englisch und deutsch |

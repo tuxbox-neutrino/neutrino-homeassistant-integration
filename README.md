@@ -39,7 +39,7 @@ no cloud is involved.
   pick from, next/previous channel, and a media browser with all TV and radio
   bouquets (the channel lists of the box).
 - A **remote control** that presses any key on the box.
-- **Messages on the TV**, as a popup or as a message that waits for OK.
+- **Messages on the TV**, as a popup or as a message that waits to be closed.
 - **Sensors** for the channel, the running and the next program, and – if
   you want them – tuner signal values.
 - A **recording indicator**, for example to keep automations from switching
@@ -56,8 +56,19 @@ no cloud is involved.
   address in your router, otherwise Home Assistant loses it when the address
   changes.
 
-The web server of the box is part of Neutrino and is on by default. If you
-protected it with a login, have the user name and password ready.
+The web server of the box is part of Neutrino and is on by default. Whether
+you need a login depends on the software of the box:
+
+- A box with **current software** takes commands only after signing in. Have
+  the user name (`root` unless you changed it) and the password of its web
+  interface ready. A box that still has its first password – the one it came
+  with or showed on the TV – needs a password of your own first: open the web
+  interface of the box in a browser, sign in and set one.
+- A box with **older software** asks for a login only if you protected its
+  web server with one.
+
+You do not have to know which of the two you have: the dialog asks for the
+login when the box wants one.
 
 ## Install
 
@@ -104,7 +115,8 @@ rm neutrino.tar.gz
 3. Enter the address of the box – its IP address, its host name, or the link
    you open its web interface with. Leave the port at `80` unless you changed
    the port of the box's web server.
-4. If the box asks for a login, a second step asks for user name and password.
+4. If the box asks for a login – a box with current software always does –
+   a second step asks for the user name and password of its web interface.
 
 <img src="docs/images/add-box-en.png" width="480" alt="The dialog “Add a Neutrino box” with one field for the address and one for the port">
 
@@ -122,7 +134,9 @@ or quieter.
 
 Repeat the steps above for every box. Each box is recognized by its network
 hardware address, so the same box cannot be added twice, and a box keeps its
-entities and history when its IP address changes.
+entities and history when its IP address changes. A box with current software
+is also recognized when it changes from the network cable to its wireless
+card.
 
 Two boxes of the same model get the same name at first. Rename the devices –
 for example *Living room* and *Bedroom* – so you can tell them apart.
@@ -130,8 +144,16 @@ for example *Living room* and *Bedroom* – so you can tell them apart.
 ### Changing the address or the login later
 
 Open **Settings → Devices & services → Neutrino**, open the menu of the box
-and choose **Reconfigure** to enter a new address. If the box starts to refuse
-the stored login, Home Assistant asks for the new one by itself.
+and choose **Reconfigure** to enter a new address. Home Assistant checks that
+the same box answers there before it uses the stored login. Where it cannot
+check that – the box tells nothing without a login, or names nothing to know
+it by – the dialog asks for the user name and password instead.
+
+If the box starts to refuse the stored login – because you changed its
+password, or because new software on the box asks for a login where the old
+one did not – Home Assistant asks for it by itself: the box shows a notice
+under **Settings → Devices & services**, and the dialog behind it takes the
+user name and password.
 
 ## Entities
 
@@ -232,8 +254,8 @@ data:
 | Field | Meaning |
 | --- | --- |
 | `message` | The text. Required. |
-| `timeout` | Seconds until the message disappears. Without it the box uses its own setting. |
-| `confirm` | `true` shows a message that stays until somebody presses OK, instead of a popup. |
+| `timeout` | Seconds until the message disappears. Without it the box uses its own setting. A box with current software always uses its own setting. |
+| `confirm` | `true` shows a message that waits to be closed with the remote control, instead of a popup. A box with current software also closes it once the time set there for such messages is up. |
 
 The standard action `notify.send_message` works too; it shows a popup, with
 the title – if you give one – as first line. A box in standby shows nothing.
@@ -245,12 +267,23 @@ a box.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| Ask the box every | 10 s | How often Home Assistant asks the box what it is doing (5 s to 1 h). A command from Home Assistant shows its effect right away, without waiting for the next query. |
+| Ask the box every | 10 s | How often Home Assistant asks the box what it is doing (5 s to 1 h). A command from Home Assistant shows its effect right away, without waiting for the next query. So does what you do at a box with current software: it tells Home Assistant by itself. |
 | Bouquets in the source list | first favorites bouquet | The channels of these bouquets fill the source list of the media player. Without a selection the first favorites bouquet is used, or the first bouquet if the box has no favorites. |
 
-The channel list is read when the box is added and then once an hour. To
-re-read it at once after editing bouquets on the box, reload the box in Home
-Assistant (menu of the box → **Reload**).
+The channel list is read when the box is added and then once an hour. A box
+with current software also tells when its bouquets were edited, and the list
+is read again at once. For a box with older software, reload the box in Home
+Assistant (menu of the box → **Reload**) to re-read the list at once.
+
+A box with current software that cannot be reached is looked for every 15
+seconds, whatever you set here, so it is back in Home Assistant moments after
+you switch it on. A box with older software is back with its next query.
+
+Home Assistant can also stop asking a box by itself: open the menu of the
+box, choose **System options** and switch off polling there. A box with
+current software still shows what you do at it, because it tells Home
+Assistant. A box with older software is then asked only after a command and
+when an automation calls `homeassistant.update_entity`.
 
 ## Examples
 
@@ -363,10 +396,38 @@ tap_action:
 
 **The box asks for a login, and the login is refused**
 
-- *Likely cause:* the web server of the box has its own user name and
-  password. They are not the ones of Home Assistant.
-- *Fix:* enter the user name and password that the web interface of the box
-  asks for in a browser.
+- *Likely cause:* the box wants the user name and password of its own web
+  interface. They are not the ones of Home Assistant.
+- *Fix:* enter the user name and password you sign in with at the web
+  interface of the box in a browser. The user name is `root` unless you
+  changed it.
+
+**“The box still has its first password”**
+
+- *Likely cause:* a box with current software takes commands only once its
+  first password – the one it came with or showed on the TV – is replaced.
+- *Fix:* open `http://<address of the box>/` in a browser, sign in and set a
+  password of your own, with at least 8 characters. Then enter that password
+  in Home Assistant.
+
+**“After several wrong sign-ins the box takes none for the moment”**
+
+- *Likely cause:* after wrong passwords the box slows sign-ins down, for
+  every device – your browser included.
+- *Fix:* wait a minute, then enter the right password.
+
+**“The box does not answer under this name”**
+
+- *Likely cause:* a box with current software answers only under its IP
+  address and under names it knows as its own.
+- *Fix:* enter the IP address of the box.
+
+**A box shows what it does, but takes no command (“only after signing in”)**
+
+- *Likely cause:* the box got new software that asks for a login, and Home
+  Assistant has none stored for it.
+- *Fix:* the box shows a notice under **Settings → Devices & services**.
+  Select it and enter the user name and password of the box's web interface.
 
 **All entities of a box are “unavailable”**
 
@@ -402,33 +463,55 @@ Address, login and hardware address are removed from that file.
 
 ## How it works and what it cannot do
 
-- Home Assistant asks each box every few seconds over HTTP, using the
-  `/control/` interface of Neutrino's built-in web server. That interface
-  exists in Tuxbox-Neutrino and in compatible forks, so the integration does
-  not depend on one particular build.
+- Home Assistant talks to the web server that is built into Neutrino, over
+  HTTP. A box with current software is asked over its `/api/v1` interface. A
+  box with older software does not have that one and is asked over the
+  `/control/` interface, which Tuxbox-Neutrino and compatible forks have had
+  for many years. Home Assistant finds out by itself which of the two a box
+  offers, and again after the box was away – so a box keeps working when it
+  gets new software or starts another image.
 - Boxes are added by address. Neutrino does not announce itself in the
   network, so Home Assistant cannot find boxes by itself.
-- Changes made on the box itself show up in Home Assistant with the next
-  query, by default within 10 seconds.
+- A box with current software tells Home Assistant at once when the channel,
+  the volume, standby or a recording changes. In addition every box is asked
+  every few seconds; that is how changes at a box with older software show
+  up, by default within 10 seconds.
 - Program times come from the program guide of the box. Without guide data
   for a channel, the program sensors are `unknown`.
 - Timers, recordings and the movie archive of the box are not available in
   Home Assistant.
 
+What differs between the two kinds of boxes:
+
+| | Current software (`/api/v1`) | Older software (`/control/`) |
+| --- | --- | --- |
+| Login | User name and password of the web interface, always | Only if you protected the web server |
+| What you do at the box | Shows at once | Shows with the next query |
+| How long a message stays | Setting of the box | `timeout` of the action, or the setting of the box |
+
+To see which kind a box is, open `http://<address of the box>/api/v1/session`
+in a browser: a box with current software answers with a short text in curly
+braces, a box with older software with an error page.
+
 ### How it was tested
 
 An automated test suite runs the integration against an emulated box
-(`tests/fake_box.py`) that speaks the same HTTP interface, including the
-quirks of older builds. Reading – device data, state, program guide,
-bouquets, channels and logos – was also checked against real boxes with an
-older and a current Tuxbox-Neutrino build. Commands that change something on a
-box were tested against the emulated box only.
+(`tests/fake_box.py`) that speaks both HTTP interfaces, including the quirks
+of older builds. Most tests run twice, once for each interface.
 
-The whole path – adding two boxes in the user interface, controlling them,
-settings and diagnostics – was also run in a real Home Assistant 2026.2
-instance against two emulated boxes, in English and in German. On GitHub the
-test suite runs against Home Assistant 2026.2 and the newest release, with
-every change and once a month.
+Reading – device data, state, program guide, bouquets, channels and logos –
+was also checked against real boxes: over `/control/` with an older and a
+current Tuxbox-Neutrino build, over `/api/v1` with two current builds, where
+the event stream was opened as well. Signing in, what a box announces on its
+event stream, and commands that change something on a box were tested against
+the emulated box only.
+
+The whole path – adding boxes, signing in, controlling them, settings and
+diagnostics – was also run in a real Home Assistant 2026.2 instance against
+two emulated boxes, one of each kind. The dialogs for adding a box, including
+the sign-in, and for a new address were walked through in the browser in
+English and in German. On GitHub the test suite runs against Home Assistant
+2026.2 and the newest release, with every change and once a month.
 
 ## Development
 
@@ -445,16 +528,23 @@ python3 -m venv .venv
 
 The tests start a small web server that behaves like a box; no real box is
 needed. To try the integration by hand without a box, start that server on its
-own and add `127.0.0.1` with port `8080` in Home Assistant:
+own and add `127.0.0.1` with port `8080` in Home Assistant. Run one of the
+two commands: the first is a box with older software, the second a box with
+current software that asks for the login `root` / `example-password`.
 
 ```sh
 .venv/bin/python -m tests.fake_box --port 8080
+.venv/bin/python -m tests.fake_box --port 8080 --api-v1 \
+    --username root --password example-password
 ```
 
 | Path | Content |
 | --- | --- |
-| `custom_components/neutrino/api.py` | Client for the HTTP interface of the box, free of Home Assistant code |
-| `custom_components/neutrino/coordinator.py` | Polls one box and sends it commands |
+| `custom_components/neutrino/api.py` | Client for a box, which picks the interface the box offers; free of Home Assistant code, like the next four |
+| `custom_components/neutrino/coreapi.py` | The `/api/v1` interface: sign-in, reading, commands, event stream |
+| `custom_components/neutrino/control.py` | The `/control/` interface of older software |
+| `custom_components/neutrino/link.py`, `model.py` | The HTTP connection to a box, and what both interfaces tell about it |
+| `custom_components/neutrino/coordinator.py` | Keeps the state of one box up to date and sends it commands |
 | `custom_components/neutrino/config_flow.py` | Dialogs to add a box and to change its settings |
 | `custom_components/neutrino/*.py` | One file per kind of entity |
 | `custom_components/neutrino/translations/` | Texts, English and German |
