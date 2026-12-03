@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import socket
+from typing import Any
 
 import aiohttp
 import pytest
 from aiohttp.test_utils import TestServer
 
-from custom_components.neutrino import api
+from custom_components.neutrino import link
 from custom_components.neutrino.api import (
     NeutrinoAuthError,
     NeutrinoClient,
     NeutrinoConnectionError,
+    NeutrinoError,
     NeutrinoRefusedError,
     NeutrinoResponseError,
 )
@@ -193,6 +196,130 @@ async def test_credentials_are_sent(
     assert state.volume == 40
 
 
+@pytest.fixture
+def signed(
+    box: FakeBox, server: TestServer, session: aiohttp.ClientSession
+) -> NeutrinoClient:
+    """A client that knows the login of a box that wants one."""
+    box.username, box.password = "root", "s3cret"
+    return NeutrinoClient(
+        session, server.host, server.port, username="root", password="s3cret"
+    )
+
+
+async def wait_until(condition: Any, seconds: float = 2) -> None:
+    """Wait for something another task does over real HTTP."""
+    for _ in range(int(seconds / 0.01)):
+        if condition():
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("it did not happen in time")
+
+
+async def test_login_is_sent_with_a_request_after_the_box_asked_for_it(
+    box: FakeBox, signed: NeutrinoClient
+) -> None:
+    state = await signed.async_get_state()
+
+    assert state.volume == 40
+    assert box.requests[:2] == ["standby", "standby"]
+    # Each request went out without the login first.
+    assert box.passwords_seen * 2 == len(box.requests)
+
+
+async def test_login_is_kept_from_what_else_answers_at_the_address(
+    box: FakeBox, signed: NeutrinoClient
+) -> None:
+    box.stranger = 404
+
+    with pytest.raises(NeutrinoError):
+        await signed.async_get_state()
+    with pytest.raises(NeutrinoError):
+        await signed.async_get_device_info()
+
+    assert box.passwords_seen == 0
+    # Each time it was asked once for either interface, and no more.
+    assert box.unknown_paths == [
+        "/api/v1/session",
+        "/control/standby",
+        "/api/v1/session",
+        "/control/info",
+    ]
+
+
+async def test_login_is_kept_from_what_asks_for_none_the_box_would_take(
+    box: FakeBox, signed: NeutrinoClient
+) -> None:
+    # No box: it does not say that it takes a user name and a password.
+    box.stranger = 401
+
+    with pytest.raises(NeutrinoAuthError):
+        await signed.async_get_state()
+
+    assert box.passwords_seen == 0
+
+
+async def test_login_is_kept_from_what_takes_the_address_over(
+    box: FakeBox, signed: NeutrinoClient
+) -> None:
+    await signed.async_get_state()
+    seen = box.passwords_seen
+    box.stranger = 404
+
+    for _ in range(3):
+        with pytest.raises(NeutrinoError):
+            await signed.async_get_state()
+
+    assert box.passwords_seen == seen
+    box.stranger = None
+    assert (await signed.async_get_state()).volume == 40
+
+
+async def test_requests_that_overlap_are_each_answered_after_the_login(
+    box: FakeBox, signed: NeutrinoClient
+) -> None:
+    gate = box.hold("/control/standby")
+    looks = [asyncio.create_task(signed.async_get_state()) for _ in range(2)]
+    await wait_until(lambda: box.waiting == 2)
+
+    gate.set()
+
+    assert [state.volume for state in await asyncio.gather(*looks)] == [40, 40]
+
+
+async def test_command_is_not_sent_with_the_login_once_the_box_was_let_go_of(
+    box: FakeBox, signed: NeutrinoClient
+) -> None:
+    """The box may ask for the login when nobody wants the command any more."""
+    await signed.async_get_state()
+    gate = box.hold("/control/volume")
+    command = asyncio.create_task(signed.async_set_volume(35))
+    await wait_until(lambda: box.waiting)
+
+    await signed.async_close()
+    gate.set()
+
+    with pytest.raises(NeutrinoError):
+        await command
+    assert box.volume == 40
+
+
+async def test_nothing_is_asked_after_the_box_was_let_go_of(
+    box: FakeBox, client: NeutrinoClient
+) -> None:
+    await client.async_get_state()
+    await client.async_close()
+    asked = len(box.requests)
+
+    with pytest.raises(NeutrinoError):
+        await client.async_get_state()
+    with pytest.raises(NeutrinoError):
+        await client.async_set_volume(35)
+
+    assert len(box.requests) == asked
+    assert box.volume == 40
+
+
 async def test_unreachable_box_raises_connection_error(
     session: aiohttp.ClientSession, socket_enabled: None
 ) -> None:
@@ -217,7 +344,7 @@ async def test_address_that_is_none_raises_connection_error(
 async def test_answer_without_end_is_cut_off(
     monkeypatch: pytest.MonkeyPatch, box: FakeBox, client: NeutrinoClient
 ) -> None:
-    monkeypatch.setattr(api, "MAX_ANSWER_BYTES", 1000)
+    monkeypatch.setattr(link, "MAX_ANSWER_BYTES", 1000)
     box.overrides["info"] = "x" * 5000
 
     with pytest.raises(NeutrinoResponseError):
