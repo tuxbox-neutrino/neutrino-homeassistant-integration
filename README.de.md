@@ -111,6 +111,8 @@ rm neutrino.tar.gz
 4. Verlangt die Box eine Anmeldung, fragt ein zweiter Schritt nach
    Benutzername und Passwort.
 
+<img src="docs/images/add-box-de.png" width="480" alt="Der Dialog „Neutrino-Box hinzufügen“ mit je einem Feld für Adresse und Port">
+
 Home Assistant zeigt die Box danach als neues Gerät, benannt nach Hersteller
 und Modell, zum Beispiel *AX HD60*. Du kannst ihr gleich einen anderen Namen
 und einen Bereich geben.
@@ -118,6 +120,8 @@ und einen Bereich geben.
 **Prüfe, ob es geklappt hat:** Öffne das Gerät. Der Media-Player zeigt den
 Sender, auf dem die Box steht. Ändere die Lautstärke in Home Assistant: Die
 Box wird lauter oder leiser.
+
+<img src="docs/images/device-de.png" width="320" alt="Geräteseite einer Box: Media-Player mit Lautstärke, Fernbedienung und Sensoren für Sender, Sendung und Aufnahme">
 
 ### Weitere Boxen
 
@@ -407,7 +411,7 @@ tap_action:
   einschalten.
 
 Für alles andere: Lade die Diagnose der Box herunter (Geräteseite → Menü →
-**Diagnose herunterladen**) und eröffne ein
+**Diagnosedaten herunterladen**) und eröffne ein
 [Issue](https://github.com/dbt1/neutrino-homeassistant-integration/issues).
 Adresse, Anmeldung und Hardware-Adresse werden aus dieser Datei entfernt.
 
@@ -435,6 +439,12 @@ Zustand, Programmführer, Bouquets, Sender und Logos – wurde zusätzlich an
 echten Boxen mit einem älteren und einem aktuellen Tuxbox-Neutrino geprüft.
 Befehle, die an einer Box etwas ändern, wurden nur gegen die nachgebildete Box
 getestet.
+
+Der ganze Weg – zwei Boxen in der Oberfläche hinzufügen, steuern,
+Einstellungen und Diagnose – lief außerdem in einer echten Instanz von Home
+Assistant 2026.2 gegen zwei nachgebildete Boxen, auf Englisch und auf Deutsch.
+Auf GitHub läuft die Testsuite gegen Home Assistant 2026.2 und den neuesten
+Stand, bei jeder Änderung und einmal im Monat.
 
 ## Entwicklung
 
@@ -466,7 +476,7 @@ starte diesen Server einzeln und füge in Home Assistant `127.0.0.1` mit Port
 | `custom_components/neutrino/*.py` | Je Entitätsart eine Datei |
 | `custom_components/neutrino/translations/` | Texte, englisch und deutsch |
 | `tests/` | Testsuite und die nachgebildete Box |
-| `docs/images/icon.svg` | Das Icon als Vektorzeichnung |
+| `docs/images/` | Das Icon als Vektorzeichnung und die Bildschirmfotos |
 
 Fehlerberichte und Pull Requests sind willkommen.
 

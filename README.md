@@ -106,6 +106,8 @@ rm neutrino.tar.gz
    the port of the box's web server.
 4. If the box asks for a login, a second step asks for user name and password.
 
+<img src="docs/images/add-box-en.png" width="480" alt="The dialog “Add a Neutrino box” with one field for the address and one for the port">
+
 Home Assistant then shows the box as a new device, named after its
 manufacturer and model, for example *AX HD60*. You can give it another name and
 an area right away.
@@ -113,6 +115,8 @@ an area right away.
 **Check that it worked:** open the device. The media player shows the channel
 the box is tuned to. Change the volume in Home Assistant: the box gets louder
 or quieter.
+
+<img src="docs/images/device-en.png" width="320" alt="Device page of a box: media player with volume, remote control, and sensors for channel, program and recording">
 
 ### More boxes
 
@@ -420,6 +424,12 @@ bouquets, channels and logos – was also checked against real boxes with an
 older and a current Tuxbox-Neutrino build. Commands that change something on a
 box were tested against the emulated box only.
 
+The whole path – adding two boxes in the user interface, controlling them,
+settings and diagnostics – was also run in a real Home Assistant 2026.2
+instance against two emulated boxes, in English and in German. On GitHub the
+test suite runs against Home Assistant 2026.2 and the newest release, with
+every change and once a month.
+
 ## Development
 
 You need Python 3.13 or newer.
@@ -449,7 +459,7 @@ own and add `127.0.0.1` with port `8080` in Home Assistant:
 | `custom_components/neutrino/*.py` | One file per kind of entity |
 | `custom_components/neutrino/translations/` | Texts, English and German |
 | `tests/` | Test suite and the emulated box |
-| `docs/images/icon.svg` | The icon as a vector drawing |
+| `docs/images/` | The icon as a vector drawing, and the screenshots |
 
 Bug reports and pull requests are welcome.
 
