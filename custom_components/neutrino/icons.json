@@ -1,0 +1,42 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "recording": {
+        "default": "mdi:record",
+        "state": {
+          "on": "mdi:record-rec"
+        }
+      }
+    },
+    "button": {
+      "shutdown": {
+        "default": "mdi:power"
+      }
+    },
+    "sensor": {
+      "ber": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "channel": {
+        "default": "mdi:television-classic"
+      },
+      "next_program": {
+        "default": "mdi:television-guide"
+      },
+      "program": {
+        "default": "mdi:television-play"
+      },
+      "signal": {
+        "default": "mdi:signal"
+      },
+      "snr": {
+        "default": "mdi:signal-distance-variant"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "service": "mdi:message-text-outline"
+    }
+  }
+}

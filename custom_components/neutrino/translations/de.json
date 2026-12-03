@@ -1,0 +1,168 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Neutrino-Box hinzufügen",
+        "description": "Gib die Adresse der Box ein. Sie steht auf der Box unter Einstellungen → Netzwerk oder in der Geräteliste deines Routers.",
+        "data": {
+          "host": "Hostname oder IP-Adresse",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Zum Beispiel 192.0.2.10.",
+          "port": "Der Port der Weboberfläche der Box. 80, sofern du ihn nicht geändert hast."
+        }
+      },
+      "auth": {
+        "title": "An der Box anmelden",
+        "description": "Die Box unter {host} verlangt eine Anmeldung. Gib Benutzername und Passwort ihrer Weboberfläche ein.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut anmelden",
+        "description": "{name} nimmt die gespeicherte Anmeldung nicht mehr an. Gib Benutzername und Passwort der Weboberfläche ein.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
+      },
+      "reconfigure": {
+        "title": "Adresse ändern",
+        "description": "Gib die Adresse ein, unter der {name} jetzt erreichbar ist.",
+        "data": {
+          "host": "Hostname oder IP-Adresse",
+          "port": "Port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unter dieser Adresse antwortet nichts. Ist die Box eingeschaltet (Standby genügt) und stimmt die Adresse?",
+      "invalid_auth": "Die Box nimmt diesen Benutzernamen und dieses Passwort nicht an.",
+      "invalid_host": "Das kann keine Adresse sein. Gib den Hostnamen oder die IP-Adresse der Box ein, zum Beispiel 192.0.2.10.",
+      "not_neutrino": "Unter dieser Adresse antwortet etwas, aber nicht wie eine Neutrino-Box. Prüfe Adresse und Port.",
+      "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant."
+    },
+    "abort": {
+      "already_configured": "Diese Box ist bereits eingerichtet.",
+      "already_in_progress": "Diese Box wird gerade schon eingerichtet.",
+      "another_device": "Unter dieser Adresse antwortet eine andere Box. Füge sie stattdessen über „Gerät hinzufügen“ hinzu.",
+      "reauth_successful": "Die neue Anmeldung ist gespeichert.",
+      "reconfigure_successful": "Die neue Adresse ist gespeichert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Neutrino-Einstellungen",
+        "data": {
+          "scan_interval": "Box abfragen alle",
+          "bouquets": "Bouquets in der Quellenliste"
+        },
+        "data_description": {
+          "scan_interval": "Wie oft Home Assistant die Box fragt, was sie gerade tut.",
+          "bouquets": "Die Sender dieser Bouquets lassen sich am Media-Player als Quelle wählen. Ohne Auswahl wird das erste Favoriten-Bouquet verwendet."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "{name} hat den Befehl nicht ausgeführt. Ist die Box eingeschaltet und erreichbar?"
+    },
+    "unknown_channel": {
+      "message": "Die Box kennt keinen Sender namens „{channel}“."
+    },
+    "unsupported_media": {
+      "message": "Eine Neutrino-Box spielt nur Sender ab, keine Medien vom Typ „{media_type}“."
+    },
+    "no_channels": {
+      "message": "Die Quellenliste ist leer, deshalb gibt es keinen nächsten oder vorherigen Sender."
+    },
+    "unknown_key": {
+      "message": "Die Box hat die Taste „{key}“ nicht angenommen. Stimmt der Name?"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "recording": {
+        "name": "Aufnahme"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "Ausschalten"
+      }
+    },
+    "sensor": {
+      "channel": {
+        "name": "Sender"
+      },
+      "program": {
+        "name": "Sendung",
+        "state_attributes": {
+          "subtitle": {
+            "name": "Kurzbeschreibung"
+          },
+          "description": {
+            "name": "Beschreibung"
+          },
+          "start": {
+            "name": "Beginn"
+          },
+          "end": {
+            "name": "Ende"
+          }
+        }
+      },
+      "next_program": {
+        "name": "Nächste Sendung",
+        "state_attributes": {
+          "subtitle": {
+            "name": "Kurzbeschreibung"
+          },
+          "description": {
+            "name": "Beschreibung"
+          },
+          "start": {
+            "name": "Beginn"
+          },
+          "end": {
+            "name": "Ende"
+          }
+        }
+      },
+      "signal": {
+        "name": "Signalstärke"
+      },
+      "snr": {
+        "name": "Signal-Rausch-Abstand"
+      },
+      "ber": {
+        "name": "Bitfehlerrate"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Meldung auf dem TV anzeigen",
+      "description": "Zeigt einen Text auf dem Fernseher an, an dem die Box hängt. Eine Box im Standby zeigt nichts an.",
+      "fields": {
+        "message": {
+          "name": "Meldung",
+          "description": "Der anzuzeigende Text."
+        },
+        "timeout": {
+          "name": "Anzeigedauer",
+          "description": "Nach so vielen Sekunden verschwindet die Meldung. Ohne Angabe gilt die Einstellung der Box."
+        },
+        "confirm": {
+          "name": "Auf OK warten",
+          "description": "Zeigt eine Meldung, die stehen bleibt, bis jemand auf der Fernbedienung OK drückt – statt eines Popups, das von selbst verschwindet."
+        }
+      }
+    }
+  }
+}

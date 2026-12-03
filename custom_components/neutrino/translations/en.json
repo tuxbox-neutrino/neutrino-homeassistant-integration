@@ -1,0 +1,168 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a Neutrino box",
+        "description": "Enter the address of the box. You find it on the box under Settings → Network, or in the device list of your router.",
+        "data": {
+          "host": "Host name or IP address",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "For example 192.0.2.10.",
+          "port": "The port of the box's web interface. 80 unless you changed it."
+        }
+      },
+      "auth": {
+        "title": "Sign in to the box",
+        "description": "The box at {host} asks for a login. Enter the user name and password of its web interface.",
+        "data": {
+          "username": "User name",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "{name} no longer accepts the stored login. Enter the user name and password of its web interface.",
+        "data": {
+          "username": "User name",
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the address",
+        "description": "Enter the address under which {name} is reached now.",
+        "data": {
+          "host": "Host name or IP address",
+          "port": "Port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No answer from this address. Is the box switched on (standby is enough) and is the address right?",
+      "invalid_auth": "The box does not accept this user name and password.",
+      "invalid_host": "This cannot be an address. Enter the host name or IP address of the box, for example 192.0.2.10.",
+      "not_neutrino": "Something answers at this address, but not like a Neutrino box. Check the address and the port.",
+      "unknown": "Unexpected error. The Home Assistant log has the details."
+    },
+    "abort": {
+      "already_configured": "This box is already set up.",
+      "already_in_progress": "This box is already being set up.",
+      "another_device": "A different box answers at this address. To add it, use “Add device” instead.",
+      "reauth_successful": "The new login is stored.",
+      "reconfigure_successful": "The new address is stored."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Neutrino settings",
+        "data": {
+          "scan_interval": "Ask the box every",
+          "bouquets": "Bouquets in the source list"
+        },
+        "data_description": {
+          "scan_interval": "How often Home Assistant asks the box what it is doing.",
+          "bouquets": "The channels of these bouquets can be picked as source of the media player. Without a selection the first favorites bouquet is used."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "{name} did not carry out the command. Is the box switched on and reachable?"
+    },
+    "unknown_channel": {
+      "message": "The box knows no channel named “{channel}”."
+    },
+    "unsupported_media": {
+      "message": "A Neutrino box plays channels only, not media of type “{media_type}”."
+    },
+    "no_channels": {
+      "message": "The source list is empty, so there is no next or previous channel."
+    },
+    "unknown_key": {
+      "message": "The box did not take the key “{key}”. Is the name right?"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "recording": {
+        "name": "Recording"
+      }
+    },
+    "button": {
+      "shutdown": {
+        "name": "Shut down"
+      }
+    },
+    "sensor": {
+      "channel": {
+        "name": "Channel"
+      },
+      "program": {
+        "name": "Program",
+        "state_attributes": {
+          "subtitle": {
+            "name": "Subtitle"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "start": {
+            "name": "Start"
+          },
+          "end": {
+            "name": "End"
+          }
+        }
+      },
+      "next_program": {
+        "name": "Next program",
+        "state_attributes": {
+          "subtitle": {
+            "name": "Subtitle"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "start": {
+            "name": "Start"
+          },
+          "end": {
+            "name": "End"
+          }
+        }
+      },
+      "signal": {
+        "name": "Signal strength"
+      },
+      "snr": {
+        "name": "Signal-to-noise ratio"
+      },
+      "ber": {
+        "name": "Bit error rate"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Show message on TV",
+      "description": "Shows a text on the TV the box is connected to. A box in standby shows nothing.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "The text to show."
+        },
+        "timeout": {
+          "name": "Show for",
+          "description": "After this many seconds the message disappears. Without a value the box uses its own setting."
+        },
+        "confirm": {
+          "name": "Wait for OK",
+          "description": "Show a message that stays until somebody presses OK on the remote control, instead of a popup that disappears by itself."
+        }
+      }
+    }
+  }
+}
