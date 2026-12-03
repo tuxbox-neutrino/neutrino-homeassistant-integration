@@ -526,9 +526,12 @@ zweimal, einmal je Schnittstelle.
 Das Lesen – Gerätedaten, Zustand, Programmführer, Bouquets, Sender und Logos –
 wurde zusätzlich an echten Boxen geprüft: über `/control/` mit einem älteren
 und einem aktuellen Tuxbox-Neutrino, über `/api/v1` mit zwei aktuellen
-Ständen, wobei auch der Ereignisstrom geöffnet wurde. Die Anmeldung, das, was
-eine Box auf ihrem Ereignisstrom meldet, und Befehle, die an einer Box etwas
-ändern, wurden nur gegen die nachgebildete Box getestet.
+Ständen, wobei auch der Ereignisstrom geöffnet wurde. Auch das Hinzufügen lief
+mit echten Boxen: Für eine Box mit aktueller Software fragte der Dialog nach
+ihrer Anmeldung, und Home Assistant meldete sich über `/api/v1` an; eine Box
+mit älterer Software wurde ohne Anmeldung hinzugefügt. Was eine Box auf ihrem
+Ereignisstrom meldet, und Befehle, die an einer Box etwas ändern, wurden nur
+gegen die nachgebildete Box getestet.
 
 Der ganze Weg – Boxen hinzufügen, anmelden, steuern, Einstellungen und
 Diagnose – lief außerdem in einer echten Instanz von Home Assistant 2026.2

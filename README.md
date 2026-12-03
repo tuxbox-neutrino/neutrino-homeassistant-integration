@@ -503,9 +503,11 @@ of older builds. Most tests run twice, once for each interface.
 Reading – device data, state, program guide, bouquets, channels and logos –
 was also checked against real boxes: over `/control/` with an older and a
 current Tuxbox-Neutrino build, over `/api/v1` with two current builds, where
-the event stream was opened as well. Signing in, what a box announces on its
-event stream, and commands that change something on a box were tested against
-the emulated box only.
+the event stream was opened as well. Adding boxes was done with real ones too:
+for a box with current software the dialog asked for its login and Home
+Assistant signed in over `/api/v1`; a box with older software was added
+without one. What a box announces on its event stream, and commands that
+change something on a box, were tested against the emulated box only.
 
 The whole path – adding boxes, signing in, controlling them, settings and
 diagnostics – was also run in a real Home Assistant 2026.2 instance against
