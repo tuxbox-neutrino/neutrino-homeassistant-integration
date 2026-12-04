@@ -1,0 +1,94 @@
+name: Manifest Version Line
+
+on:
+  workflow_dispatch:
+    inputs:
+      major:
+        description: "Major version, for example 0"
+        required: true
+        type: string
+      minor:
+        description: "Minor line within the major version, for example 2"
+        required: true
+        type: string
+
+concurrency:
+  group: manifest-version-line-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  start-line:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Refuse to run off master
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::This workflow commits a version and only runs on master (got ${GITHUB_REF})."
+          exit 1
+
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ github.ref_name }}
+
+      - name: Start version line
+        env:
+          MAJOR: ${{ inputs.major }}
+          MINOR: ${{ inputs.minor }}
+        run: |
+          set -euo pipefail
+
+          git config user.name "${GITHUB_ACTOR}"
+          git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+
+          manifest="custom_components/neutrino/manifest.json"
+
+          if ! [[ "$MAJOR" =~ ^[0-9]+$ ]]; then
+            echo "::error::major must be numeric, got '${MAJOR}'"
+            exit 1
+          fi
+          if ! [[ "$MINOR" =~ ^[0-9]+$ ]]; then
+            echo "::error::minor must be numeric, got '${MINOR}'"
+            exit 1
+          fi
+
+          tag="v${MAJOR}.${MINOR}"
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "::error::Version line tag ${tag} already exists"
+            exit 1
+          fi
+
+          # Installations only update to a higher version, so a line never
+          # starts below the version in the manifest.
+          ver="$(jq -r .version "$manifest")"
+          new_ver="${MAJOR}.${MINOR}.0"
+          if [ "$(printf '%s\n%s\n' "$ver" "$new_ver" | sort -V | tail -n 1)" != "$new_ver" ]; then
+            echo "::error::${new_ver} is below the current version ${ver}"
+            exit 1
+          fi
+
+          if [ "$ver" != "$new_ver" ]; then
+            # Only the version line changes; jq would rewrite the whole file.
+            sed -i -E "s/^(  \"version\": \")[^\"]*(\",?)\$/\1${new_ver}\2/" "$manifest"
+            if [ "$(jq -r .version "$manifest")" != "$new_ver" ] \
+              || [ "$(git diff --numstat -- "$manifest")" != "$(printf '1\t1\t%s' "$manifest")" ]; then
+              echo "::error::Could not change the version in ${manifest} alone."
+              git diff -- "$manifest"
+              exit 1
+            fi
+            git add "$manifest"
+            git commit -q -m "build (ci): start ${tag} version line [skip ci]"
+            git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+          else
+            echo "${manifest} already at ${new_ver}"
+          fi
+
+          # Tagged after the push, so the tag never names a commit that did
+          # not reach the branch.
+          git tag -a "${tag}" -m "Start ${tag} version line"
+          git push origin "refs/tags/${tag}"

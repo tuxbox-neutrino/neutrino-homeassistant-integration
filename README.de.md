@@ -607,6 +607,15 @@ Anmeldung `root` / `example-password` verlangt.
 | `tests/` | Testsuite und die nachgebildete Box |
 | `docs/images/` | Das Icon als Vektorzeichnung und die Bildschirmfotos |
 
+Releases entstehen von selbst: Jeder Push auf `master`, der
+`custom_components/` oder `hacs.json` ändert, wird veröffentlicht, sobald Tests
+und Validate für ihn bestanden haben. Der Workflow setzt die Patch-Version auf
+die Zahl der Commits seit dem Tag der Versionslinie (`v0.1` für 0.1.x), den
+Versions-Commit eingeschlossen, setzt das Tag und schreibt die Release-Notizen
+aus den Commit-Betreffs. Ändere die Version in `manifest.json` deshalb nicht
+von Hand. Eine neue Linie, etwa 0.2, startet der Workflow
+*Manifest Version Line*.
+
 Fehlerberichte und Pull Requests sind willkommen.
 
 ## Lizenz

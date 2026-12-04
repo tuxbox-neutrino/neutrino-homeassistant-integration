@@ -580,6 +580,14 @@ current software that asks for the login `root` / `example-password`.
 | `tests/` | Test suite and the emulated box |
 | `docs/images/` | The icon as a vector drawing, and the screenshots |
 
+Releases come about by themselves: every push to `master` that changes
+`custom_components/` or `hacs.json` is released once Tests and Validate passed
+for it. The workflow sets the patch version to the number of commits since the
+tag of the version line (`v0.1` for 0.1.x), the version commit included, tags
+it and writes the release notes from the commit subjects. So do not change the
+version in `manifest.json` by hand. A new line, for example 0.2, is started
+with the workflow *Manifest Version Line*.
+
 Bug reports and pull requests are welcome.
 
 ## License
